@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Pure, UI-independent game rules + persistence. Cross-platform on
+         purpose so the logic can be unit-tested on any CI runner. -->
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>ModernMinesweeper</RootNamespace>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+  </PropertyGroup>
+
+</Project>
