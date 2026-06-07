@@ -1,7 +1,7 @@
 # Modern Minesweeper
 
 A native Windows desktop Minesweeper built with **C# + WinUI 3 (Windows App SDK)**
-on **.NET 8**, styled to match the Windows 11 / Fluent design language — Mica
+on **.NET 10**, styled to match the Windows 11 / Fluent design language — Mica
 backdrop, rounded flat tiles, accent-aware theming, and smooth reveal / flag
 animations.
 
@@ -48,10 +48,10 @@ animations.
 
 ```
 ModernMinesweeper.sln
-├── ModernMinesweeper.Core/        # Pure game logic — net8.0, no UI deps
+├── ModernMinesweeper.Core/        # Pure game logic — net10.0, no UI deps
 │   ├── Models/                    # Cell, GameDifficulty, GameResult, Statistics
 │   └── Services/                  # GameEngine (rules), StatsService (persistence)
-├── ModernMinesweeper/             # WinUI 3 app — net8.0-windows
+├── ModernMinesweeper/             # WinUI 3 app — net10.0-windows
 │   ├── App.xaml(.cs)              # Application entry, loads stats
 │   ├── MainWindow.xaml(.cs)       # Thin host: Mica backdrop + title bar
 │   ├── GameView.xaml(.cs)         # Game UI: command bar, header, board, overlay
@@ -83,14 +83,14 @@ GitHub Actions (`.github/workflows/build.yml`) runs two jobs on every push / PR:
 - **Logic tests · Linux** — restores and runs the full test suite (rules engine
   + persistence) on `ubuntu-latest`.
 - **Build app · Windows** — compiles the WinUI 3 app for x64 on `windows-latest`
-  (a WinUI 3 / `net8.0-windows` target can only be built on Windows).
+  (a WinUI 3 / `net10.0-windows` target can only be built on Windows).
 
 ## Requirements
 
 - Windows 10 1809 (build 17763) or later — Windows 11 recommended for Mica.
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- Visual Studio 2022 (17.10+) with the **Windows App SDK / WinUI** workload,
-  or JetBrains Rider, or the command line.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- Visual Studio 2022 17.14+ (or Visual Studio 2026) with the **Windows App SDK /
+  WinUI** workload, or JetBrains Rider, or the command line.
 
 ## Build & run
 
@@ -124,6 +124,9 @@ dotnet run --project ModernMinesweeper -r win-x64
 
 ## Notes
 
-- Package versions in `ModernMinesweeper.csproj` target the Windows App SDK 1.6
-  servicing line; bump `Microsoft.WindowsAppSDK` / `Microsoft.Windows.SDK.BuildTools`
-  to the latest stable in NuGet if you prefer.
+- The app targets **.NET 10** and the **Windows App SDK 1.8** servicing line
+  (`Microsoft.WindowsAppSDK` in `ModernMinesweeper.csproj`). `Microsoft.Windows.SDK.BuildTools`
+  flows in transitively, so it isn't pinned. Bump `Microsoft.WindowsAppSDK` to the
+  latest stable on NuGet if you prefer.
+- The SDK is pinned to the .NET 10 feature band via `global.json`, so the build
+  is deterministic across machines and CI even when newer SDKs are installed.
