@@ -150,6 +150,31 @@ dotnet publish ModernMinesweeper.Web -c Release -o ./publish
 Stats are saved in the browser's `localStorage`. (For smaller payloads, install
 the optional `wasm-tools` workload: `dotnet workload install wasm-tools`.)
 
+## Distribution (hand the desktop app to someone)
+
+WinUI 3 doesn't support a single self-contained `.exe`, so there are two
+ready-to-share formats, both produced by CI and attached to a GitHub Release
+when you push a `v*` tag (e.g. `git tag v1.0.0 && git push --tags`):
+
+- **`ModernMinesweeper-win-x64.zip`** — a **self-contained** build (bundles the
+  .NET runtime *and* the Windows App SDK). The recipient unzips and runs
+  `ModernMinesweeper.exe` with **nothing pre-installed**. Build it locally with:
+
+  ```powershell
+  dotnet publish ModernMinesweeper/ModernMinesweeper.csproj `
+    -c Release -r win-x64 --self-contained -p:WindowsAppSDKSelfContained=true -o out
+  ```
+
+- **`ModernMinesweeper.msix`** — a single signed installer package. CI signs it
+  with a **self-signed** certificate, so before installing, the recipient must
+  trust it once: right-click the `.msix` → **Properties → Digital Signatures**,
+  or import the signing cert into **Local Machine → Trusted People**. (For
+  friction-free installs you'd sign with a real code-signing certificate.)
+
+> Unsigned/self-signed builds trigger a **SmartScreen** "unknown publisher"
+> prompt — *More info → Run anyway*. Both formats are also available as workflow
+> **artifacts** on every CI run, even without a tag.
+
 ## Controls
 
 | Action            | Input                          |

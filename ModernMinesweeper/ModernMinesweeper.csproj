@@ -18,12 +18,23 @@
     <ImplicitUsings>enable</ImplicitUsings>
 
     <!--
-      Unpackaged (framework-dependent) WinUI 3 app. This makes the app easy to
-      run from Visual Studio / Rider and via `dotnet run`. The Windows App SDK
-      runtime is initialised automatically by the bootstrapper.
+      Unpackaged (framework-dependent) WinUI 3 app by default, so it runs
+      straight from `dotnet run` / F5. The CI release job opts into MSIX
+      packaging by building with -p:WindowsPackageType=MSIX, which also pulls in
+      the Package.appxmanifest and Images below.
     -->
-    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsPackageType Condition="'$(WindowsPackageType)' == ''">None</WindowsPackageType>
   </PropertyGroup>
+
+  <!-- Single-project MSIX assets, included only when packaging is requested. -->
+  <ItemGroup Condition="'$(WindowsPackageType)' != 'None'">
+    <AppxManifest Include="Package.appxmanifest">
+      <SubType>Designer</SubType>
+    </AppxManifest>
+    <Content Include="Images\**\*.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
 
   <ItemGroup>
     <!-- Windows App SDK 1.8 supports .NET 10. Microsoft.Windows.SDK.BuildTools
