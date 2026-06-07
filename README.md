@@ -53,7 +53,8 @@ ModernMinesweeper.sln
 │   └── Services/                  # GameEngine (rules), StatsService (persistence)
 ├── ModernMinesweeper/             # WinUI 3 app — net8.0-windows
 │   ├── App.xaml(.cs)              # Application entry, loads stats
-│   ├── MainWindow.xaml(.cs)       # Shell: title bar, command bar, header, board
+│   ├── MainWindow.xaml(.cs)       # Thin host: Mica backdrop + title bar
+│   ├── GameView.xaml(.cs)         # Game UI: command bar, header, board, overlay
 │   ├── app.manifest               # Per-monitor DPI awareness
 │   ├── ViewModels/                # GameViewModel, CellViewModel, StatsViewModel
 │   ├── Views/                     # StatsDialog, CustomDifficultyDialog
