@@ -12,7 +12,10 @@
     <EnableMsixTooling>true</EnableMsixTooling>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
-    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Enabled so the standard global usings (notably System, which supplies
+         the IAsyncOperation GetAwaiter extension for `await ShowAsync()`) are
+         always in scope. -->
+    <ImplicitUsings>enable</ImplicitUsings>
 
     <!--
       Unpackaged (framework-dependent) WinUI 3 app. This makes the app easy to
