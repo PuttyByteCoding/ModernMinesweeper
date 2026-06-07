@@ -48,21 +48,41 @@ animations.
 
 ```
 ModernMinesweeper.sln
-ModernMinesweeper/
-├── App.xaml(.cs)              # Application entry, loads stats
-├── MainWindow.xaml(.cs)       # Shell: title bar, command bar, header, board
-├── app.manifest              # Per-monitor DPI awareness
-├── Models/                   # Cell, GameDifficulty, GameResult, Statistics
-├── Services/                 # GameEngine (rules), StatsService (persistence)
-├── ViewModels/               # GameViewModel, CellViewModel, StatsViewModel
-├── Views/                    # StatsDialog, CustomDifficultyDialog
-├── Helpers/                  # CellPalette, value converters
-└── Styles/                   # Theme brushes + flat cell-tile style
+├── ModernMinesweeper.Core/        # Pure game logic — net8.0, no UI deps
+│   ├── Models/                    # Cell, GameDifficulty, GameResult, Statistics
+│   └── Services/                  # GameEngine (rules), StatsService (persistence)
+├── ModernMinesweeper/             # WinUI 3 app — net8.0-windows
+│   ├── App.xaml(.cs)              # Application entry, loads stats
+│   ├── MainWindow.xaml(.cs)       # Shell: title bar, command bar, header, board
+│   ├── app.manifest               # Per-monitor DPI awareness
+│   ├── ViewModels/                # GameViewModel, CellViewModel, StatsViewModel
+│   ├── Views/                     # StatsDialog, CustomDifficultyDialog
+│   ├── Helpers/                   # CellPalette, value converters
+│   └── Styles/                    # Theme brushes + flat cell-tile style
+└── ModernMinesweeper.Tests/       # xUnit tests for the Core library
 ```
 
-The code follows **MVVM**: the `GameEngine` holds the pure, UI-independent
-rules; `GameViewModel` orchestrates a session (board, timer, win/loss); each
-tile binds to a `CellViewModel`; `StatsService` handles JSON persistence.
+The code follows **MVVM**, with the pure rules and persistence deliberately
+split into a cross-platform **`ModernMinesweeper.Core`** library: `GameEngine`
+holds the UI-independent rules and `StatsService` the JSON persistence, so both
+can be unit-tested on any runner. The WinUI app layers presentation on top —
+`GameViewModel` orchestrates a session (board, timer, win/loss) and each tile
+binds to a `CellViewModel`.
+
+## Tests & CI
+
+The logic is covered by an xUnit suite (`ModernMinesweeper.Tests`):
+
+```bash
+dotnet test ModernMinesweeper.Tests/ModernMinesweeper.Tests.csproj
+```
+
+GitHub Actions (`.github/workflows/build.yml`) runs two jobs on every push / PR:
+
+- **Logic tests · Linux** — restores and runs the full test suite (rules engine
+  + persistence) on `ubuntu-latest`.
+- **Build app · Windows** — compiles the WinUI 3 app for x64 on `windows-latest`
+  (a WinUI 3 / `net8.0-windows` target can only be built on Windows).
 
 ## Requirements
 

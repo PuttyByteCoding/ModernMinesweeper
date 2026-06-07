@@ -24,13 +24,26 @@ public sealed class StatsService
 
     private readonly string _filePath;
 
-    public StatsService()
+    /// <param name="filePath">
+    /// Optional override for the stats file location. When null (the default,
+    /// used by the app) stats are stored at
+    /// %LocalAppData%\ModernMinesweeper\stats.json. Tests pass an explicit path
+    /// to stay isolated from the real save file.
+    /// </param>
+    public StatsService(string? filePath = null)
     {
-        string directory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "ModernMinesweeper");
-        Directory.CreateDirectory(directory);
-        _filePath = Path.Combine(directory, "stats.json");
+        if (filePath is not null)
+        {
+            _filePath = filePath;
+        }
+        else
+        {
+            string directory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ModernMinesweeper");
+            Directory.CreateDirectory(directory);
+            _filePath = Path.Combine(directory, "stats.json");
+        }
     }
 
     public StatsData Data { get; private set; } = new();

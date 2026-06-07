@@ -28,4 +28,8 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\ModernMinesweeper.Core\ModernMinesweeper.Core.csproj" />
+  </ItemGroup>
+
 </Project>
