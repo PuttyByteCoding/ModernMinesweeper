@@ -3,33 +3,33 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Microsoft.UI.Xaml;
 using ModernMinesweeper.Models;
 using ModernMinesweeper.Services;
 
 namespace ModernMinesweeper.ViewModels;
 
 /// <summary>
-/// Drives a single game session: owns the engine, the flat collection of
-/// cell view-models bound to the board, the timer, and the win/loss feedback.
+/// Drives a single game session: owns the engine, the flat collection of cell
+/// view-models bound to the board, the timer, and the win/loss feedback. Fully
+/// UI-framework-neutral — the periodic timer is supplied via <see cref="IGameTimer"/>
+/// and persistence via the injected <see cref="StatsService"/>.
 /// </summary>
 public sealed partial class GameViewModel : ObservableObject
 {
     private readonly StatsService _stats;
-    private readonly DispatcherTimer _timer;
+    private readonly IGameTimer _timer;
     private readonly Stopwatch _stopwatch = new();
 
     private GameEngine _engine;
     private CellViewModel[,] _cellGrid;
     private bool _timerRunning;
 
-    public GameViewModel(StatsService stats, GameDifficulty? difficulty = null)
+    public GameViewModel(StatsService stats, IGameTimer timer, GameDifficulty? difficulty = null)
     {
         _stats = stats;
-        Difficulty = difficulty ?? GameDifficulty.Beginner;
-
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        _timer = timer;
         _timer.Tick += (_, _) => UpdateElapsed();
+        Difficulty = difficulty ?? GameDifficulty.Beginner;
 
         _engine = null!;
         _cellGrid = null!;
@@ -53,7 +53,7 @@ public sealed partial class GameViewModel : ObservableObject
     [ObservableProperty]
     private int _minesRemaining;
 
-    /// <summary>String form of <see cref="MinesRemaining"/> for direct x:Bind to a TextBlock.</summary>
+    /// <summary>String form of <see cref="MinesRemaining"/> for direct binding.</summary>
     public string MinesRemainingText => MinesRemaining.ToString();
 
     partial void OnMinesRemainingChanged(int value) => OnPropertyChanged(nameof(MinesRemainingText));

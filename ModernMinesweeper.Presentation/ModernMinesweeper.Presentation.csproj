@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- UI-framework-neutral presentation layer (view models + view state).
+         Shared by the WinUI desktop app and the Blazor web app. No WinUI / web
+         dependencies, so it builds and is testable on any runner. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ModernMinesweeper</RootNamespace>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ModernMinesweeper.Core\ModernMinesweeper.Core.csproj" />
+  </ItemGroup>
+
+</Project>

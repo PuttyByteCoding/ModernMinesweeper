@@ -23,7 +23,7 @@ public sealed partial class GameView : UserControl
     {
         this.InitializeComponent();
 
-        ViewModel = new GameViewModel(App.Stats);
+        ViewModel = new GameViewModel(App.Stats, new DispatcherGameTimer());
         ViewModel.BoardReset += OnBoardReset;
         OnBoardReset();
     }

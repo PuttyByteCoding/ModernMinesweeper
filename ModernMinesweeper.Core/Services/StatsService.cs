@@ -1,89 +1,29 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using ModernMinesweeper.Models;
 
 namespace ModernMinesweeper.Services;
 
 /// <summary>
-/// Loads and persists game statistics as JSON under
-/// %LocalAppData%\ModernMinesweeper\stats.json.
+/// Owns the in-memory <see cref="StatsData"/> and the aggregation logic
+/// (per-difficulty rollups + recent-games log). Persistence is delegated to an
+/// <see cref="IStatsStore"/>, so the exact same logic runs behind the desktop
+/// (file) and web (localStorage) front ends.
 /// </summary>
 public sealed class StatsService
 {
     private const int MaxRecentGames = 50;
 
-    private static readonly JsonSerializerOptions SerializerOptions = new()
-    {
-        WriteIndented = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Converters = { new JsonStringEnumConverter() }
-    };
+    private readonly IStatsStore _store;
 
-    private readonly string _filePath;
-
-    /// <param name="filePath">
-    /// Optional override for the stats file location. When null (the default,
-    /// used by the app) stats are stored at
-    /// %LocalAppData%\ModernMinesweeper\stats.json. Tests pass an explicit path
-    /// to stay isolated from the real save file.
-    /// </param>
-    public StatsService(string? filePath = null)
+    public StatsService(IStatsStore store)
     {
-        if (filePath is not null)
-        {
-            _filePath = filePath;
-        }
-        else
-        {
-            string directory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "ModernMinesweeper");
-            Directory.CreateDirectory(directory);
-            _filePath = Path.Combine(directory, "stats.json");
-        }
+        _store = store;
     }
 
     public StatsData Data { get; private set; } = new();
 
-    public string FilePath => _filePath;
+    public void Load() => Data = _store.Load();
 
-    /// <summary>Loads stats from disk, tolerating a missing or corrupt file.</summary>
-    public void Load()
-    {
-        try
-        {
-            if (File.Exists(_filePath))
-            {
-                string json = File.ReadAllText(_filePath);
-                StatsData? loaded = JsonSerializer.Deserialize<StatsData>(json, SerializerOptions);
-                Data = loaded ?? new StatsData();
-            }
-        }
-        catch (Exception)
-        {
-            // Corrupt or unreadable stats should never block the game from starting.
-            Data = new StatsData();
-        }
-
-        Data.ByDifficulty ??= new Dictionary<string, DifficultyStats>();
-        Data.RecentGames ??= new List<GameRecord>();
-    }
-
-    public void Save()
-    {
-        try
-        {
-            string json = JsonSerializer.Serialize(Data, SerializerOptions);
-            File.WriteAllText(_filePath, json);
-        }
-        catch (Exception)
-        {
-            // Best-effort persistence; swallow IO failures so play is uninterrupted.
-        }
-    }
+    public void Save() => _store.Save(Data);
 
     public DifficultyStats GetStats(string key)
     {
@@ -98,7 +38,7 @@ public sealed class StatsService
 
     /// <summary>
     /// Records the outcome of a finished game: updates the per-difficulty
-    /// aggregates, appends to the recent-games log, and persists to disk.
+    /// aggregates, appends to the recent-games log, and persists.
     /// </summary>
     public void RecordGame(GameDifficulty difficulty, GameResult result, double timeSeconds, int cellsRevealed)
     {
@@ -123,7 +63,7 @@ public sealed class StatsService
             Result = won ? "Won" : "Lost",
             TimeSeconds = timeSeconds,
             CellsRevealed = cellsRevealed,
-            PlayedAt = DateTimeOffset.Now
+            PlayedAt = System.DateTimeOffset.Now
         });
 
         if (Data.RecentGames.Count > MaxRecentGames)
