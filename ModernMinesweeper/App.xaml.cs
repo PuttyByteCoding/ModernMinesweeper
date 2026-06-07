@@ -5,8 +5,8 @@ namespace ModernMinesweeper;
 
 public partial class App : Application
 {
-    /// <summary>Process-wide statistics service, loaded once at startup.</summary>
-    public static StatsService Stats { get; } = new();
+    /// <summary>Process-wide statistics service (file-backed), loaded once at startup.</summary>
+    public static StatsService Stats { get; } = new(new FileStatsStore());
 
     public static Window? MainWindow { get; private set; }
 

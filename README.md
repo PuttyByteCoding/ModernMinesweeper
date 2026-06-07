@@ -1,9 +1,17 @@
 # Modern Minesweeper
 
-A native Windows desktop Minesweeper built with **C# + WinUI 3 (Windows App SDK)**
-on **.NET 10**, styled to match the Windows 11 / Fluent design language — Mica
-backdrop, rounded flat tiles, accent-aware theming, and smooth reveal / flag
-animations.
+Modern Minesweeper on **.NET 10**, shipped as **two front ends that share one
+engine**:
+
+- a **native Windows desktop app** in **C# + WinUI 3 (Windows App SDK)** — Mica
+  backdrop, rounded flat tiles, accent-aware theming, smooth reveal/flag
+  animations;
+- a **Blazor WebAssembly web app** that runs in the browser with a matching
+  Fluent-inspired look and `localStorage`-backed stats.
+
+Both reuse the same UI-independent game rules (`Core`) and the same
+UI-neutral view models (`Presentation`), so gameplay, difficulty, stats, and
+win/loss logic are identical and tested once.
 
 ![Beginner board](docs/screenshot.png)
 
@@ -44,31 +52,46 @@ animations.
 - A **recent-games history log** and a **Stats dialog** showing all of the
   above, with a confirm-guarded **Reset Stats** button.
 
-## Project layout
+## Architecture
+
+Four layers, sharing downward — the two UIs are thin and contain almost no game
+logic:
+
+```
+ModernMinesweeper.Core          (net10.0)   Pure rules + persistence, no UI deps
+        ▲
+ModernMinesweeper.Presentation  (net10.0)   UI-neutral view models (MVVM)
+        ▲                       ▲
+ModernMinesweeper (WinUI 3)     ModernMinesweeper.Web (Blazor WASM)
+   net10.0-windows                 net10.0 → browser
+```
+
+- **`Core`** — `GameEngine` (rules, flood-fill, first-click safety),
+  `GameDifficulty`, the stats model, and persistence: `StatsService` plus a
+  pluggable `IStatsStore` (`FileStatsStore`, `LocalStorageStatsStore` in the web
+  app, `InMemoryStatsStore` for tests).
+- **`Presentation`** — `GameViewModel` / `CellViewModel` / `StatsViewModel`
+  (CommunityToolkit.Mvvm), with the periodic timer abstracted behind
+  `IGameTimer` and colors exposed as hex strings so any UI can consume them. No
+  WinUI or web dependencies.
+- **`ModernMinesweeper`** (WinUI 3) — XAML views + the platform adapters
+  (`DispatcherGameTimer`, `FileStatsStore`, a hex→`Brush` converter).
+- **`ModernMinesweeper.Web`** (Blazor WASM) — Razor components + the web
+  adapters (`BlazorGameTimer`, `LocalStorageStatsStore`).
 
 ```
 ModernMinesweeper.sln
-├── ModernMinesweeper.Core/        # Pure game logic — net10.0, no UI deps
-│   ├── Models/                    # Cell, GameDifficulty, GameResult, Statistics
-│   └── Services/                  # GameEngine (rules), StatsService (persistence)
-├── ModernMinesweeper/             # WinUI 3 app — net10.0-windows
-│   ├── App.xaml(.cs)              # Application entry, loads stats
-│   ├── MainWindow.xaml(.cs)       # Thin host: Mica backdrop + title bar
-│   ├── GameView.xaml(.cs)         # Game UI: command bar, header, board, overlay
-│   ├── app.manifest               # Per-monitor DPI awareness
-│   ├── ViewModels/                # GameViewModel, CellViewModel, StatsViewModel
-│   ├── Views/                     # StatsDialog, CustomDifficultyDialog
-│   ├── Helpers/                   # CellPalette, value converters
-│   └── Styles/                    # Theme brushes + flat cell-tile style
-└── ModernMinesweeper.Tests/       # xUnit tests for the Core library
+├── ModernMinesweeper.Core/         # Models/ + Services/ (engine, stats, stores)
+├── ModernMinesweeper.Presentation/ # IGameTimer, Theme/CellColors, ViewModels/
+├── ModernMinesweeper/              # WinUI 3 desktop app (net10.0-windows)
+│   ├── App / MainWindow / GameView (.xaml/.cs), app.manifest
+│   ├── DispatcherGameTimer.cs, Helpers/Converters.cs, Styles/
+│   └── Views/                      # StatsDialog, CustomDifficultyDialog
+├── ModernMinesweeper.Web/          # Blazor WebAssembly app
+│   ├── Program.cs, App.razor, Pages/Home.razor, Layout/, wwwroot/
+│   └── Services/                   # BlazorGameTimer, LocalStorageStatsStore
+└── ModernMinesweeper.Tests/        # xUnit: engine, persistence, view models
 ```
-
-The code follows **MVVM**, with the pure rules and persistence deliberately
-split into a cross-platform **`ModernMinesweeper.Core`** library: `GameEngine`
-holds the UI-independent rules and `StatsService` the JSON persistence, so both
-can be unit-tested on any runner. The WinUI app layers presentation on top —
-`GameViewModel` orchestrates a session (board, timer, win/loss) and each tile
-binds to a `CellViewModel`.
 
 ## Tests & CI
 
@@ -78,38 +101,54 @@ The logic is covered by an xUnit suite (`ModernMinesweeper.Tests`):
 dotnet test ModernMinesweeper.Tests/ModernMinesweeper.Tests.csproj
 ```
 
-GitHub Actions (`.github/workflows/build.yml`) runs two jobs on every push / PR:
+GitHub Actions (`.github/workflows/build.yml`) runs three jobs on every push / PR:
 
-- **Logic tests · Linux** — restores and runs the full test suite (rules engine
-  + persistence) on `ubuntu-latest`.
+- **Logic tests · Linux** — runs the full xUnit suite (engine, persistence, and
+  the shared view models) on `ubuntu-latest`.
 - **Build app · Windows** — compiles the WinUI 3 app for x64 on `windows-latest`
   (a WinUI 3 / `net10.0-windows` target can only be built on Windows).
+- **Build web · Linux** — publishes the Blazor WebAssembly static site and
+  uploads it as the `web-dist` artifact.
 
 ## Requirements
 
-- Windows 10 1809 (build 17763) or later — Windows 11 recommended for Mica.
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-- Visual Studio 2022 17.14+ (or Visual Studio 2026) with the **Windows App SDK /
-  WinUI** workload, or JetBrains Rider, or the command line.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) — enough to
+  build the **web app** and run the tests on any OS (Windows / macOS / Linux).
+- For the **desktop app**: Windows 10 1809 (build 17763) or later (Windows 11
+  recommended for Mica), and Visual Studio 2022 17.14+ / Visual Studio 2026 with
+  the **Windows App SDK / WinUI** workload, JetBrains Rider, or the command line.
 
 ## Build & run
 
-### Visual Studio / Rider
-Open `ModernMinesweeper.sln`, pick a platform (x64 or ARM64), and press **F5**.
+### Desktop app (WinUI 3 — Windows only)
 
-### Command line
+In Visual Studio / Rider: open `ModernMinesweeper.sln`, pick a platform (x64 or
+ARM64), and press **F5**. From the command line:
+
 ```powershell
-dotnet build ModernMinesweeper.sln -c Debug
-
-# Run (a runtime identifier is required for an unpackaged WinUI app):
+# A runtime identifier is required for an unpackaged WinUI app:
 dotnet run --project ModernMinesweeper -r win-x64
 ```
 
-> This is configured as an **unpackaged** app (`WindowsPackageType=None`) so it
-> runs straight from `dotnet run` / F5. If your machine doesn't already have the
-> Windows App Runtime, install it from
+> Configured as an **unpackaged** app (`WindowsPackageType=None`) so it runs
+> straight from `dotnet run` / F5. If you don't already have the Windows App
+> Runtime, install it from
 > <https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads>, or add
-> `-p:WindowsAppSDKSelfContained=true` to the build to bundle it.
+> `-p:WindowsAppSDKSelfContained=true` to bundle it.
+
+### Web app (Blazor WebAssembly — any OS)
+
+```bash
+# Live dev server with hot reload:
+dotnet run --project ModernMinesweeper.Web
+
+# Or build a static site to deploy to any static host (GitHub Pages, etc.):
+dotnet publish ModernMinesweeper.Web -c Release -o ./publish
+#   → ./publish/wwwroot
+```
+
+Stats are saved in the browser's `localStorage`. (For smaller payloads, install
+the optional `wasm-tools` workload: `dotnet workload install wasm-tools`.)
 
 ## Controls
 

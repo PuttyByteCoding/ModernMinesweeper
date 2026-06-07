@@ -1,0 +1,207 @@
+@page "/"
+@implements IDisposable
+@inject StatsService Stats
+@inject IGameTimer GameTimer
+
+<PageTitle>Modern Minesweeper</PageTitle>
+
+@{ var vm = _vm!; }
+
+<div class="app" data-theme="@_theme">
+
+    <header class="topbar">
+        <div class="brand"><span class="bomb">💣</span> Modern Minesweeper</div>
+        <div class="actions">
+            <div class="difficulty">
+                <button class="btn @(IsLevel(DifficultyLevel.Beginner) ? "sel" : "")" @onclick="() => NewGame(GameDifficulty.Beginner)">Beginner</button>
+                <button class="btn @(IsLevel(DifficultyLevel.Intermediate) ? "sel" : "")" @onclick="() => NewGame(GameDifficulty.Intermediate)">Intermediate</button>
+                <button class="btn @(IsLevel(DifficultyLevel.Expert) ? "sel" : "")" @onclick="() => NewGame(GameDifficulty.Expert)">Expert</button>
+                <button class="btn @(IsLevel(DifficultyLevel.Custom) ? "sel" : "")" @onclick="OpenCustom">Custom…</button>
+            </div>
+            <button class="btn icon" title="Statistics" @onclick="OpenStats">📊</button>
+            <button class="btn icon" title="Toggle theme" @onclick="ToggleTheme">@(_theme == "dark" ? "☀️" : "🌙")</button>
+        </div>
+    </header>
+
+    <section class="scoreboard">
+        <div class="pill"><span>🚩</span><span class="mono">@vm.MinesRemainingText</span></div>
+        <button class="face" title="New game" @onclick="() => vm.Restart()">@vm.FaceGlyph</button>
+        <div class="pill"><span>⏱️</span><span class="mono">@vm.ElapsedText</span></div>
+    </section>
+
+    <section class="board-wrap">
+        <div class="board" style="grid-template-columns:repeat(@vm.Columns, var(--tile));">
+            @foreach (var cell in vm.Cells)
+            {
+                <button class="cell @(cell.IsRevealed ? "revealed" : "") @(cell.IsExploded ? "exploded" : "")"
+                        @onclick="() => Reveal(cell)"
+                        @oncontextmenu="() => Flag(cell)" @oncontextmenu:preventDefault="true">
+                    @if (cell.HasNumber)
+                    {
+                        <span class="num" style="color:@cell.NumberColorHex">@cell.NumberText</span>
+                    }
+                    @if (cell.IsRevealed && cell.IsMine)
+                    {
+                        <span class="mine">💣</span>
+                    }
+                    <span class="cover">
+                        @if (!cell.IsRevealed && cell.IsFlagged)
+                        {
+                            <span class="flag">🚩</span>
+                        }
+                    </span>
+                </button>
+            }
+        </div>
+
+        @if (vm.ShowResult)
+        {
+            <div class="overlay">
+                <div class="result-card">
+                    <div class="result-emoji">@vm.ResultEmoji</div>
+                    <div class="result-title">@vm.ResultTitle</div>
+                    <div class="result-detail">@vm.ResultDetail</div>
+                    <div class="result-actions">
+                        <button class="btn accent" @onclick="() => vm.Restart()">↻ Play again</button>
+                        <button class="btn" @onclick="() => vm.ShowResult = false">View board</button>
+                    </div>
+                </div>
+            </div>
+        }
+    </section>
+
+    @if (_showCustom)
+    {
+        <div class="modal-scrim" @onclick="CloseCustom">
+            <div class="modal" @onclick:stopPropagation="true">
+                <h2>Custom game</h2>
+                <label>Rows <input type="number" min="5" max="40" @bind="_customRows" /></label>
+                <label>Columns <input type="number" min="5" max="40" @bind="_customCols" /></label>
+                <label>Mines <input type="number" min="1" max="1599" @bind="_customMines" /></label>
+                @if (_customError is not null)
+                {
+                    <p class="error">@_customError</p>
+                }
+                <div class="modal-actions">
+                    <button class="btn accent" @onclick="ApplyCustom">Start</button>
+                    <button class="btn" @onclick="CloseCustom">Cancel</button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (_statsVm is not null)
+    {
+        <div class="modal-scrim" @onclick="CloseStats">
+            <div class="modal wide" @onclick:stopPropagation="true">
+                <h2>Statistics</h2>
+                <table class="stats">
+                    <thead>
+                        <tr><th>Level</th><th>Played</th><th>Won</th><th>Win %</th><th>Best</th><th>Avg</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _statsVm.Difficulties)
+                        {
+                            <tr>
+                                <td>@row.Difficulty</td><td>@row.Played</td><td>@row.Won</td>
+                                <td>@row.WinRate</td><td>@row.BestTime</td><td>@row.AverageTime</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <h3>Recent games</h3>
+                @if (!_statsVm.HasRecentGames)
+                {
+                    <p class="muted">No games played yet.</p>
+                }
+                else
+                {
+                    <ul class="recent">
+                        @foreach (var g in _statsVm.RecentGames)
+                        {
+                            <li>
+                                <span class="dot @(g.Won ? "won" : "lost")"></span>
+                                <span class="r-diff">@g.Difficulty</span>
+                                <span class="muted">@g.Cells cells</span>
+                                <span>@g.Time</span>
+                                <span class="muted">@g.PlayedAt</span>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                <div class="modal-actions">
+                    <button class="btn danger" @onclick="ResetStats">Reset stats</button>
+                    <button class="btn" @onclick="CloseStats">Close</button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private GameViewModel? _vm;
+    private StatsViewModel? _statsVm;
+    private string _theme = "auto";
+
+    private bool _showCustom;
+    private int _customRows = 9, _customCols = 9, _customMines = 10;
+    private string? _customError;
+
+    protected override void OnInitialized()
+    {
+        _vm = new GameViewModel(Stats, GameTimer);
+        _vm.PropertyChanged += OnViewModelChanged;
+    }
+
+    private void OnViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        => InvokeAsync(StateHasChanged);
+
+    private bool IsLevel(DifficultyLevel level) => _vm!.Difficulty.Level == level;
+
+    private void Reveal(CellViewModel cell) => _vm!.RevealCell(cell);
+
+    private void Flag(CellViewModel cell) => _vm!.FlagCell(cell);
+
+    private void NewGame(GameDifficulty difficulty) => _vm!.NewGame(difficulty);
+
+    private void ToggleTheme() => _theme = _theme == "dark" ? "light" : "dark";
+
+    private void OpenCustom()
+    {
+        _customRows = _vm!.Difficulty.Rows;
+        _customCols = _vm.Difficulty.Columns;
+        _customMines = _vm.Difficulty.Mines;
+        _customError = null;
+        _showCustom = true;
+    }
+
+    private void CloseCustom() => _showCustom = false;
+
+    private void ApplyCustom()
+    {
+        try
+        {
+            var difficulty = GameDifficulty.CreateCustom(_customRows, _customCols, _customMines);
+            _showCustom = false;
+            _vm!.NewGame(difficulty);
+        }
+        catch (ArgumentException ex)
+        {
+            _customError = ex.Message;
+        }
+    }
+
+    private void OpenStats() => _statsVm = new StatsViewModel(Stats);
+
+    private void CloseStats() => _statsVm = null;
+
+    private void ResetStats() => _statsVm?.ResetStats();
+
+    public void Dispose()
+    {
+        if (_vm is not null)
+            _vm.PropertyChanged -= OnViewModelChanged;
+    }
+}

@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ModernMinesweeper.Core\ModernMinesweeper.Core.csproj" />
+    <ProjectReference Include="..\ModernMinesweeper.Presentation\ModernMinesweeper.Presentation.csproj" />
   </ItemGroup>
 
 </Project>

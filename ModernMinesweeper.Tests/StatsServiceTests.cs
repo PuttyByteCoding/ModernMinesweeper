@@ -24,7 +24,7 @@ public class StatsServiceTests : IDisposable
     [Fact]
     public void RecordGame_Win_UpdatesAggregatesAndHistory()
     {
-        var stats = new StatsService(_path);
+        var stats = new StatsService(new FileStatsStore(_path));
         stats.Load();
 
         stats.RecordGame(GameDifficulty.Beginner, GameResult.Won, 12.5, 71);
@@ -45,7 +45,7 @@ public class StatsServiceTests : IDisposable
     [Fact]
     public void BestTime_KeepsTheFastestWin()
     {
-        var stats = new StatsService(_path);
+        var stats = new StatsService(new FileStatsStore(_path));
         stats.Load();
 
         stats.RecordGame(GameDifficulty.Beginner, GameResult.Won, 30.0, 71);
@@ -60,7 +60,7 @@ public class StatsServiceTests : IDisposable
     [Fact]
     public void Loss_CountsAsPlayedButNotWon_AndDoesNotSetBestTime()
     {
-        var stats = new StatsService(_path);
+        var stats = new StatsService(new FileStatsStore(_path));
         stats.Load();
 
         stats.RecordGame(GameDifficulty.Expert, GameResult.Lost, 5.0, 3);
@@ -76,11 +76,11 @@ public class StatsServiceTests : IDisposable
     [Fact]
     public void Stats_PersistAcrossReload()
     {
-        var stats = new StatsService(_path);
+        var stats = new StatsService(new FileStatsStore(_path));
         stats.Load();
         stats.RecordGame(GameDifficulty.Intermediate, GameResult.Won, 40.0, 216);
 
-        var reloaded = new StatsService(_path);
+        var reloaded = new StatsService(new FileStatsStore(_path));
         reloaded.Load();
 
         Assert.Equal(1, reloaded.GetStats("Intermediate").GamesPlayed);
@@ -91,7 +91,7 @@ public class StatsServiceTests : IDisposable
     [Fact]
     public void CustomGames_AggregateUnderCustomBucket()
     {
-        var stats = new StatsService(_path);
+        var stats = new StatsService(new FileStatsStore(_path));
         stats.Load();
 
         GameDifficulty custom = GameDifficulty.CreateCustom(12, 12, 20);
@@ -103,7 +103,7 @@ public class StatsServiceTests : IDisposable
     [Fact]
     public void Reset_ClearsEverything()
     {
-        var stats = new StatsService(_path);
+        var stats = new StatsService(new FileStatsStore(_path));
         stats.Load();
         stats.RecordGame(GameDifficulty.Beginner, GameResult.Won, 10.0, 71);
 
@@ -117,13 +117,13 @@ public class StatsServiceTests : IDisposable
     public void Load_ToleratesMissingAndCorruptFiles()
     {
         // Missing file.
-        var fresh = new StatsService(_path);
+        var fresh = new StatsService(new FileStatsStore(_path));
         fresh.Load();
         Assert.Empty(fresh.Data.RecentGames);
 
         // Corrupt file.
         File.WriteAllText(_path, "{ this is not valid json");
-        var corrupt = new StatsService(_path);
+        var corrupt = new StatsService(new FileStatsStore(_path));
         corrupt.Load();
         Assert.NotNull(corrupt.Data);
         Assert.Empty(corrupt.Data.RecentGames);

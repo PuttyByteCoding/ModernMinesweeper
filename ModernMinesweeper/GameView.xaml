@@ -12,6 +12,7 @@
     <Grid x:Name="RootGrid">
         <Grid.Resources>
             <helpers:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+            <helpers:HexToBrushConverter x:Key="HexToBrush" />
         </Grid.Resources>
 
         <Grid.RowDefinitions>
@@ -181,7 +182,7 @@
 
                                         <!-- Adjacent-mine number -->
                                         <TextBlock Text="{x:Bind NumberText, Mode=OneWay}"
-                                                   Foreground="{x:Bind NumberBrush, Mode=OneWay}"
+                                                   Foreground="{x:Bind NumberColorHex, Mode=OneWay, Converter={StaticResource HexToBrush}}"
                                                    Opacity="{x:Bind NumberOpacity, Mode=OneWay}"
                                                    FontSize="17" FontWeight="Bold"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center">

@@ -1,4 +1,5 @@
 using System;
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Media;
@@ -38,6 +39,32 @@ public sealed class ResultToBrushConverter : IValueConverter
     {
         bool won = value is bool b && b;
         return won ? WonBrush : LostBrush;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language)
+        => throw new NotSupportedException();
+}
+
+/// <summary>
+/// Converts a "#RRGGBB" hex string (as produced by the shared
+/// <c>CellColors</c> palette) into a <see cref="SolidColorBrush"/>. Empty or
+/// invalid input yields a transparent brush.
+/// </summary>
+public sealed class HexToBrushConverter : IValueConverter
+{
+    private static readonly SolidColorBrush Transparent = new(Colors.Transparent);
+
+    public object Convert(object value, Type targetType, object parameter, string language)
+    {
+        if (value is string hex && hex.Length == 7 && hex[0] == '#'
+            && byte.TryParse(hex.AsSpan(1, 2), System.Globalization.NumberStyles.HexNumber, null, out byte r)
+            && byte.TryParse(hex.AsSpan(3, 2), System.Globalization.NumberStyles.HexNumber, null, out byte g)
+            && byte.TryParse(hex.AsSpan(5, 2), System.Globalization.NumberStyles.HexNumber, null, out byte b))
+        {
+            return new SolidColorBrush(Color.FromArgb(0xFF, r, g, b));
+        }
+
+        return Transparent;
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, string language)
