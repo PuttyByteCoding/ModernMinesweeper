@@ -70,9 +70,10 @@ public sealed class GameEngine
 
         if (cell.IsMine)
         {
+            // The mine is shown but not counted: RevealedCount tracks safe cells
+            // the player cleared (used for win detection and the recorded stat).
             cell.IsRevealed = true;
             cell.IsExploded = true;
-            RevealedCount++;
             changed.Add(cell);
             Result = GameResult.Lost;
             RevealAllMines(changed);

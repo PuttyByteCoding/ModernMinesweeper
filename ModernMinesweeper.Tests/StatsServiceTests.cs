@@ -114,6 +114,20 @@ public class StatsServiceTests : IDisposable
     }
 
     [Fact]
+    public void GetStats_ForUnplayedDifficulty_DoesNotCreateAStoredBucket()
+    {
+        var stats = new StatsService(new FileStatsStore(_path));
+        stats.Load();
+
+        // Reading stats for difficulties that have never been played (as the
+        // Stats dialog does) must not pollute the persisted data with empty buckets.
+        DifficultyStats beginner = stats.GetStats("Beginner");
+
+        Assert.Equal(0, beginner.GamesPlayed);
+        Assert.Empty(stats.Data.ByDifficulty);
+    }
+
+    [Fact]
     public void Load_ToleratesMissingAndCorruptFiles()
     {
         // Missing file.

@@ -138,6 +138,20 @@ public class GameEngineTests
     }
 
     [Fact]
+    public void HittingAMine_DoesNotCountTheMineAsARevealedCell()
+    {
+        var engine = new GameEngine(GameDifficulty.Beginner, new Random(7));
+        engine.Reveal(4, 4);
+        int safeRevealed = engine.RevealedCount;
+
+        (int mr, int mc) = FindFirstMine(engine);
+        engine.Reveal(mr, mc);
+
+        // RevealedCount tracks safe cells cleared; the exploded mine must not inflate it.
+        Assert.Equal(safeRevealed, engine.RevealedCount);
+    }
+
+    [Fact]
     public void RevealingEverySafeCell_WinsAndAutoFlagsMines()
     {
         var engine = new GameEngine(GameDifficulty.Beginner, new Random(11));
