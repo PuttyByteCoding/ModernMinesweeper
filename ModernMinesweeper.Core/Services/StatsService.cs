@@ -25,7 +25,19 @@ public sealed class StatsService
 
     public void Save() => _store.Save(Data);
 
+    /// <summary>
+    /// Returns the aggregates for a difficulty bucket. This is a read-only lookup:
+    /// missing buckets yield a fresh, empty <see cref="DifficultyStats"/> that is
+    /// NOT stored, so display paths (e.g. the Stats dialog) never pollute the
+    /// persisted data with empty buckets.
+    /// </summary>
     public DifficultyStats GetStats(string key)
+        => Data.ByDifficulty.TryGetValue(key, out DifficultyStats? stats)
+            ? stats
+            : new DifficultyStats();
+
+    /// <summary>Like <see cref="GetStats"/> but creates and stores the bucket when missing.</summary>
+    private DifficultyStats GetOrCreateStats(string key)
     {
         if (!Data.ByDifficulty.TryGetValue(key, out DifficultyStats? stats))
         {
@@ -46,7 +58,7 @@ public sealed class StatsService
             return;
 
         bool won = result == GameResult.Won;
-        DifficultyStats stats = GetStats(difficulty.StatsKey);
+        DifficultyStats stats = GetOrCreateStats(difficulty.StatsKey);
 
         stats.GamesPlayed++;
         if (won)
