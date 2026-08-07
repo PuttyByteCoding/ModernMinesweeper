@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Minesweeper tile styles — pick one</title>
+<style>
+  :root { --t: 30px; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px;
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: #eceff4; color: #1b1f27;
+  }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .sub { color: #5a6372; margin: 0 0 28px; }
+  .grid {
+    display: grid; gap: 28px;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  }
+  .sample {
+    background: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 16px;
+    padding: 18px 18px 22px; box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+  }
+  .sample h2 { font-size: 1rem; margin: 0; display: flex; align-items: baseline; gap: 10px; }
+  .badge {
+    display: inline-grid; place-items: center; min-width: 30px; height: 30px;
+    border-radius: 50%; background: #2563eb; color: #fff; font-size: 1rem; font-weight: 700;
+  }
+  .sample .desc { color: #5a6372; font-size: 0.85rem; margin: 6px 0 16px; }
+  .board-frame { display: inline-block; padding: 10px; border-radius: 12px; }
+
+  .board { display: grid; grid-template-columns: repeat(9, var(--t)); }
+  .cell {
+    width: var(--t); height: var(--t); display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 15px; user-select: none; transition: filter .12s, transform .12s;
+  }
+  .cell.covered:hover { filter: brightness(1.06); }
+  .num1{color:#1d6fd6}.num2{color:#2e8b3d}.num3{color:#d63a3a}.num4{color:#5b3fb0}
+  .num5{color:#b0413a}.num6{color:#1f8a8a}.num7{color:#222}.num8{color:#7a7a7a}
+
+  /* ---------- 1. Fluent Blue (flat, rounded, gapped) ---------- */
+  .s1 .board-frame { background: #e7ecf3; }
+  .s1 .board { gap: 3px; }
+  .s1 .cell { border-radius: 7px; }
+  .s1 .covered { background: linear-gradient(180deg,#5b8fec,#4f86e8); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+  .s1 .revealed { background: #dfe3e9; }
+  .s1 .flag, .s1 .mine { background: linear-gradient(180deg,#5b8fec,#4f86e8); border-radius: 7px; }
+  .s1 .mine { background: #f3b4b4; }
+
+  /* ---------- 2. Win11 Mica (soft neutral, subtle borders) ---------- */
+  .s3 .board-frame { background: #f3f4f7; border: 1px solid rgba(0,0,0,.06); }
+  .s3 .board { gap: 2px; }
+  .s3 .cell { border-radius: 6px; }
+  .s3 .covered { background: #e3e7ee; border: 1px solid rgba(0,0,0,.05); }
+  .s3 .revealed { background: #fbfbfd; border: 1px solid rgba(0,0,0,.04); }
+  .s3 .flag { background: #e3e7ee; border: 1px solid rgba(0,0,0,.05); border-radius: 6px; }
+  .s3 .mine { background: #fde2e2; border-radius: 6px; }
+
+  /* ---------- 4. Soft 3D (gentle bevel / neumorphic) ---------- */
+  .s4 .board-frame { background: #cfd6e0; border-radius: 10px; }
+  .s4 .board { gap: 4px; }
+  .s4 .cell { border-radius: 8px; }
+  .s4 .covered {
+    background: linear-gradient(180deg,#eef2f8,#d4dbe6);
+    box-shadow: 0 2px 0 rgba(0,0,0,.10), inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .s4 .revealed { background: #c5cdd9; box-shadow: inset 0 2px 4px rgba(0,0,0,.12); }
+  .s4 .flag { background: linear-gradient(180deg,#eef2f8,#d4dbe6); border-radius: 8px;
+    box-shadow: 0 2px 0 rgba(0,0,0,.10), inset 0 1px 0 rgba(255,255,255,.8); }
+  .s4 .mine { background: #e8a9a9; border-radius: 8px; box-shadow: inset 0 2px 4px rgba(0,0,0,.15); }
+
+  /* ---------- 5. Dark Fluent (navy covers, slate reveal) ---------- */
+  .s5 { background: #20242e; border-color: rgba(255,255,255,.08); }
+  .s5 h2 { color: #eef1f6; }
+  .s5 .desc { color: #aab2c0; }
+  .s5 .board-frame { background: #161a22; }
+  .s5 .board { gap: 3px; }
+  .s5 .cell { border-radius: 7px; }
+  .s5 .covered { background: linear-gradient(180deg,#42539a,#39497f); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+  .s5 .revealed { background: #c2c7d0; }
+  .s5 .flag { background: linear-gradient(180deg,#42539a,#39497f); border-radius: 7px; }
+  .s5 .mine { background: #d98a8a; border-radius: 7px; }
+
+  /* ---------- 6. Teal Accent (flat, slightly larger radius) ---------- */
+  .s6 .board-frame { background: #e6f0ef; }
+  .s6 .board { gap: 3px; }
+  .s6 .cell { border-radius: 9px; }
+  .s6 .covered { background: linear-gradient(180deg,#2bb6a6,#17a497);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+  .s6 .revealed { background: #eef2f1; }
+  .s6 .flag { background: linear-gradient(180deg,#2bb6a6,#17a497); border-radius: 9px; }
+  .s6 .mine { background: #f0b2b2; border-radius: 9px; }
+</style>
+</head>
+<body>
+  <h1>Minesweeper tile styles</h1>
+  <p class="sub">Same sample board rendered in each style. Tell me the <strong>number</strong> you like best (you can mix &amp; match too — e.g. “3 but with the blue from 1”).</p>
+
+  <div class="grid">
+    <div class="sample s1">
+      <h2><span class="badge">1</span> Fluent Blue</h2>
+      <p class="desc">Flat rounded blue tiles with a small gap; light-gray revealed cells. (Closest to your current web app.)</p>
+      <div class="board-frame"><div class="board" data-board></div></div>
+    </div>
+
+    <div class="sample s3">
+      <h2><span class="badge">2</span> Win11 Mica</h2>
+      <p class="desc">Minimal neutral grays with hairline borders and near-white revealed cells — quiet, system-native feel.</p>
+      <div class="board-frame"><div class="board" data-board></div></div>
+    </div>
+
+    <div class="sample s4">
+      <h2><span class="badge">3</span> Soft 3D</h2>
+      <p class="desc">A gentle modern bevel: raised covers with a soft highlight, recessed (inset) revealed cells.</p>
+      <div class="board-frame"><div class="board" data-board></div></div>
+    </div>
+
+    <div class="sample s5">
+      <h2><span class="badge">4</span> Dark Fluent</h2>
+      <p class="desc">Dark mode: navy gradient covers on a near-black board, light slate revealed cells.</p>
+      <div class="board-frame"><div class="board" data-board></div></div>
+    </div>
+
+    <div class="sample s6">
+      <h2><span class="badge">5</span> Teal Accent</h2>
+      <p class="desc">Same flat/rounded structure as #1 but with a teal palette and a slightly larger corner radius.</p>
+      <div class="board-frame"><div class="board" data-board></div></div>
+    </div>
+  </div>
+
+<script>
+  // Shared sample layout. Tokens:
+  //  #=covered  F=covered+flag  _=revealed empty  1-8=revealed number  *=revealed mine
+  const LAYOUT = [
+    "##1__1##F",
+    "#2____2##",
+    "1__11__1#",
+    "__12#21__",
+    "__1#F#1__",
+    "112#2#211",
+    "#1__1__1#",
+    "#2_____2#",
+    "F#1___1#*",
+  ];
+
+  function build(board) {
+    LAYOUT.forEach((row, r) => {
+      [...row].forEach((tok, c) => {
+        const el = document.createElement("div");
+        el.className = "cell";
+        const alt = (r + c) % 2 === 1 ? " alt" : "";
+        if (tok === "#") el.className += " covered" + alt;
+        else if (tok === "F") { el.className += " flag covered" + alt; el.textContent = "🚩"; }
+        else if (tok === "*") { el.className += " mine"; el.textContent = "💣"; }
+        else if (tok === "_") el.className += " revealed" + alt;
+        else { el.className += " revealed num" + tok + alt; el.textContent = tok; }
+        board.appendChild(el);
+      });
+    });
+  }
+  document.querySelectorAll("[data-board]").forEach(build);
+</script>
+</body>
+</html>

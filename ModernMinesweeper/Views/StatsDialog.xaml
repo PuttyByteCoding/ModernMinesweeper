@@ -30,6 +30,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="Level" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <TextBlock Grid.Column="1" Text="Played" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
@@ -37,6 +38,7 @@
                     <TextBlock Grid.Column="3" Text="Win %" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
                     <TextBlock Grid.Column="4" Text="Best" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
                     <TextBlock Grid.Column="5" Text="Avg" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+                    <TextBlock Grid.Column="6" Text="Total" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
                 </Grid>
 
                 <ItemsRepeater ItemsSource="{x:Bind ViewModel.Difficulties}">
@@ -51,6 +53,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{x:Bind Difficulty}" FontWeight="SemiBold" />
                                     <TextBlock Grid.Column="1" Text="{x:Bind Played}" HorizontalAlignment="Right" />
@@ -58,6 +61,7 @@
                                     <TextBlock Grid.Column="3" Text="{x:Bind WinRate}" HorizontalAlignment="Right" />
                                     <TextBlock Grid.Column="4" Text="{x:Bind BestTime}" HorizontalAlignment="Right" />
                                     <TextBlock Grid.Column="5" Text="{x:Bind AverageTime}" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Column="6" Text="{x:Bind TotalTime}" HorizontalAlignment="Right" />
                                 </Grid>
                             </Border>
                         </DataTemplate>

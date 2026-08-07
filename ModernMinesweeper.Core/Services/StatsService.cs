@@ -61,6 +61,7 @@ public sealed class StatsService
         DifficultyStats stats = GetOrCreateStats(difficulty.StatsKey);
 
         stats.GamesPlayed++;
+        stats.TotalTimeSeconds += timeSeconds;
         if (won)
         {
             stats.GamesWon++;

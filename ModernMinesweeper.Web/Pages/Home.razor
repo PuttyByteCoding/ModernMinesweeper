@@ -2,22 +2,24 @@
 @implements IDisposable
 @inject StatsService Stats
 @inject IGameTimer GameTimer
+@inject IJSRuntime JS
 
 <PageTitle>Modern Minesweeper</PageTitle>
 
 @{ var vm = _vm!; }
 
-<div class="app" data-theme="@_theme">
+<div class="app" data-theme="@_theme" data-style="@_style">
 
     <header class="topbar">
         <div class="brand"><span class="bomb">💣</span> Modern Minesweeper</div>
         <div class="actions">
-            <div class="difficulty">
-                <button class="btn @(IsLevel(DifficultyLevel.Beginner) ? "sel" : "")" @onclick="() => NewGame(GameDifficulty.Beginner)">Beginner</button>
-                <button class="btn @(IsLevel(DifficultyLevel.Intermediate) ? "sel" : "")" @onclick="() => NewGame(GameDifficulty.Intermediate)">Intermediate</button>
-                <button class="btn @(IsLevel(DifficultyLevel.Expert) ? "sel" : "")" @onclick="() => NewGame(GameDifficulty.Expert)">Expert</button>
-                <button class="btn @(IsLevel(DifficultyLevel.Custom) ? "sel" : "")" @onclick="OpenCustom">Custom…</button>
-            </div>
+            <span class="mode-badge">Expert</span>
+            <select class="style-select" title="Tile style" value="@_style" @onchange="OnStyleChanged">
+                @foreach (var s in TileStyles)
+                {
+                    <option value="@s.Key">@s.Value</option>
+                }
+            </select>
             <button class="btn icon" title="Statistics" @onclick="OpenStats">📊</button>
             <button class="btn icon" title="Toggle theme" @onclick="ToggleTheme">@(_theme == "dark" ? "☀️" : "🌙")</button>
         </div>
@@ -70,26 +72,6 @@
         }
     </section>
 
-    @if (_showCustom)
-    {
-        <div class="modal-scrim" @onclick="CloseCustom">
-            <div class="modal" @onclick:stopPropagation="true">
-                <h2>Custom game</h2>
-                <label>Rows <input type="number" min="5" max="40" @bind="_customRows" /></label>
-                <label>Columns <input type="number" min="5" max="40" @bind="_customCols" /></label>
-                <label>Mines <input type="number" min="1" max="1599" @bind="_customMines" /></label>
-                @if (_customError is not null)
-                {
-                    <p class="error">@_customError</p>
-                }
-                <div class="modal-actions">
-                    <button class="btn accent" @onclick="ApplyCustom">Start</button>
-                    <button class="btn" @onclick="CloseCustom">Cancel</button>
-                </div>
-            </div>
-        </div>
-    }
-
     @if (_statsVm is not null)
     {
         <div class="modal-scrim" @onclick="CloseStats">
@@ -97,14 +79,14 @@
                 <h2>Statistics</h2>
                 <table class="stats">
                     <thead>
-                        <tr><th>Level</th><th>Played</th><th>Won</th><th>Win %</th><th>Best</th><th>Avg</th></tr>
+                        <tr><th>Level</th><th>Played</th><th>Won</th><th>Win %</th><th>Best</th><th>Avg</th><th>Total</th></tr>
                     </thead>
                     <tbody>
-                        @foreach (var row in _statsVm.Difficulties)
+                        @foreach (var row in _statsVm.Difficulties.Where(r => r.Difficulty == "Expert"))
                         {
                             <tr>
                                 <td>@row.Difficulty</td><td>@row.Played</td><td>@row.Won</td>
-                                <td>@row.WinRate</td><td>@row.BestTime</td><td>@row.AverageTime</td>
+                                <td>@row.WinRate</td><td>@row.BestTime</td><td>@row.AverageTime</td><td>@row.TotalTime</td>
                             </tr>
                         }
                     </tbody>
@@ -141,57 +123,52 @@
 </div>
 
 @code {
+    private const string StyleKey = "modernminesweeper.style";
+
+    private static readonly (string Key, string Value)[] TileStyles =
+    {
+        ("fluent",     "Fluent Blue"),
+        ("mica",       "Win11 Mica"),
+        ("soft3d",     "Soft 3D"),
+        ("darkfluent", "Dark Fluent"),
+        ("teal",       "Teal Accent"),
+    };
+
     private GameViewModel? _vm;
     private StatsViewModel? _statsVm;
     private string _theme = "auto";
-
-    private bool _showCustom;
-    private int _customRows = 9, _customCols = 9, _customMines = 10;
-    private string? _customError;
+    private string _style = "fluent";
 
     protected override void OnInitialized()
     {
-        _vm = new GameViewModel(Stats, GameTimer);
+        _vm = new GameViewModel(Stats, GameTimer, GameDifficulty.Expert);
         _vm.PropertyChanged += OnViewModelChanged;
+
+        // Restore the saved tile style (best-effort; defaults to "fluent").
+        try
+        {
+            var saved = ((IJSInProcessRuntime)JS).Invoke<string?>("localStorage.getItem", StyleKey);
+            if (!string.IsNullOrEmpty(saved) && Array.Exists(TileStyles, s => s.Key == saved))
+                _style = saved;
+        }
+        catch { /* storage unavailable (e.g. private mode) — keep default */ }
+    }
+
+    private void OnStyleChanged(ChangeEventArgs e)
+    {
+        _style = e.Value?.ToString() ?? "fluent";
+        try { ((IJSInProcessRuntime)JS).InvokeVoid("localStorage.setItem", StyleKey, _style); }
+        catch { /* best-effort */ }
     }
 
     private void OnViewModelChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         => InvokeAsync(StateHasChanged);
 
-    private bool IsLevel(DifficultyLevel level) => _vm!.Difficulty.Level == level;
-
     private void Reveal(CellViewModel cell) => _vm!.RevealCell(cell);
 
     private void Flag(CellViewModel cell) => _vm!.FlagCell(cell);
 
-    private void NewGame(GameDifficulty difficulty) => _vm!.NewGame(difficulty);
-
     private void ToggleTheme() => _theme = _theme == "dark" ? "light" : "dark";
-
-    private void OpenCustom()
-    {
-        _customRows = _vm!.Difficulty.Rows;
-        _customCols = _vm.Difficulty.Columns;
-        _customMines = _vm.Difficulty.Mines;
-        _customError = null;
-        _showCustom = true;
-    }
-
-    private void CloseCustom() => _showCustom = false;
-
-    private void ApplyCustom()
-    {
-        try
-        {
-            var difficulty = GameDifficulty.CreateCustom(_customRows, _customCols, _customMines);
-            _showCustom = false;
-            _vm!.NewGame(difficulty);
-        }
-        catch (ArgumentException ex)
-        {
-            _customError = ex.Message;
-        }
-    }
 
     private void OpenStats() => _statsVm = new StatsViewModel(Stats);
 

@@ -14,6 +14,7 @@ public sealed class DifficultyStatRow
     public required string WinRate { get; init; }
     public required string BestTime { get; init; }
     public required string AverageTime { get; init; }
+    public required string TotalTime { get; init; }
 }
 
 /// <summary>Presentation row for one entry in the recent-games history log.</summary>
@@ -60,6 +61,7 @@ public sealed class StatsViewModel
                 WinRate = s.GamesPlayed == 0 ? "—" : $"{s.WinRate * 100:0}%",
                 BestTime = s.BestTimeSeconds > 0 ? FormatTime(s.BestTimeSeconds) : "—",
                 AverageTime = s.GamesWon > 0 ? FormatTime(s.AverageWinTimeSeconds) : "—",
+                TotalTime = s.GamesPlayed > 0 ? FormatDuration(s.TotalTimeSeconds) : "—",
             });
         }
 
@@ -85,6 +87,21 @@ public sealed class StatsViewModel
     }
 
     private static string FormatTime(double seconds) => $"{seconds:0.0}s";
+
+    /// <summary>
+    /// Formats a (potentially large) cumulative duration compactly:
+    /// "45s", "12m 30s", or "2h 05m".
+    /// </summary>
+    private static string FormatDuration(double seconds)
+    {
+        int total = (int)Math.Round(seconds);
+        int h = total / 3600;
+        int m = (total % 3600) / 60;
+        int s = total % 60;
+        if (h > 0) return $"{h}h {m:00}m";
+        if (m > 0) return $"{m}m {s:00}s";
+        return $"{s}s";
+    }
 
     private static string FormatDate(DateTimeOffset when)
     {

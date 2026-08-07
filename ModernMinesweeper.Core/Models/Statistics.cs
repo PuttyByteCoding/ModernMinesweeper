@@ -42,6 +42,9 @@ public sealed class DifficultyStats
     /// <summary>Sum of all winning times, used to derive the average.</summary>
     public double TotalWinTimeSeconds { get; set; }
 
+    /// <summary>Sum of every game's elapsed time (won and lost), i.e. total play time.</summary>
+    public double TotalTimeSeconds { get; set; }
+
     public int GamesLost => GamesPlayed - GamesWon;
 
     public double WinRate => GamesPlayed == 0 ? 0 : (double)GamesWon / GamesPlayed;
